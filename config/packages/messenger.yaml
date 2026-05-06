@@ -8,10 +8,14 @@ framework:
                 options:
                     stream: messages
                     group: symfony
+                retry_strategy:
+                    max_retries: 3
+                    delay: 1000
+                    multiplier: 2
             failed: 'doctrine://default?queue_name=failed'
 
         routing:
-            # 'App\Message\YourMessage': async
+            App\Message\CreateUserMessage: async
 
 when@test:
     framework:
