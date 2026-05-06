@@ -6,7 +6,6 @@ services:
     restart: unless-stopped
     volumes:
       - .:/app
-      - vendor:/app/vendor
     depends_on:
       database:
         condition: service_healthy
@@ -60,4 +59,3 @@ volumes:
   database_data:
 ###< doctrine/doctrine-bundle ###
   redis_data:
-  vendor:

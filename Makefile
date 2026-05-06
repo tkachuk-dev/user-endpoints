@@ -66,6 +66,13 @@ db-status: ## Show migration status
 
 db-reset: db-drop db-create db-migrate ## Drop, recreate and migrate database
 
+##@ Code Quality
+cs-fix: ## Fix code style (php-cs-fixer)
+	$(PHP) vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.dist.php --diff
+
+cs-check: ## Check code style without fixing
+	$(PHP) vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.dist.php --dry-run --diff --stop-on-violation
+
 ##@ Help
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z_-]+:.*?##/ { printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2 } /^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) } ' $(MAKEFILE_LIST)
@@ -74,4 +81,5 @@ help: ## Show this help
         sh composer-install composer-update \
         cc warmup console \
         db-create db-drop db-migrate db-rollback db-diff db-status db-reset \
+        cs-fix cs-check \
         help
