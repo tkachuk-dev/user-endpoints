@@ -34,7 +34,8 @@ class User
     /**
      * @var Collection<int, PhoneNumber>
      */
-    #[ORM\ManyToMany(targetEntity: PhoneNumber::class, mappedBy: 'userId')]
+    #[ORM\OneToMany(targetEntity: PhoneNumber::class, mappedBy: 'user')]
+    #[ORM\JoinColumn(nullable: false)]
     private Collection $phoneNumbers;
 
     public function __construct()
@@ -114,7 +115,6 @@ class User
     {
         if (!$this->phoneNumbers->contains($phoneNumber)) {
             $this->phoneNumbers->add($phoneNumber);
-            $phoneNumber->addUserId($this);
         }
 
         return $this;
@@ -122,9 +122,7 @@ class User
 
     public function removePhoneNumber(PhoneNumber $phoneNumber): static
     {
-        if ($this->phoneNumbers->removeElement($phoneNumber)) {
-            $phoneNumber->removeUserId($this);
-        }
+        $this->phoneNumbers->removeElement($phoneNumber);
 
         return $this;
     }

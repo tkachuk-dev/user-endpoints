@@ -3,8 +3,6 @@
 namespace App\Entity;
 
 use App\Repository\PhoneNumberRepository;
-use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Gedmo\Timestampable\Traits\TimestampableEntity;
 
@@ -18,19 +16,12 @@ class PhoneNumber
     #[ORM\Column]
     private ?int $id = null;
 
-    /**
-     * @var Collection<int, User>
-     */
-    #[ORM\ManyToMany(targetEntity: User::class, inversedBy: 'phoneNumbers')]
-    private Collection $userId;
+    #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'phoneNumbers')]
+    #[ORM\JoinColumn(nullable: false)]
+    private User $user;
 
     #[ORM\Column(length: 20)]
     private ?string $phone = null;
-
-    public function __construct()
-    {
-        $this->userId = new ArrayCollection();
-    }
 
     public function getId(): ?int
     {
@@ -44,26 +35,14 @@ class PhoneNumber
         return $this;
     }
 
-    /**
-     * @return Collection<int, User>
-     */
-    public function getUserId(): Collection
+    public function getUser(): User
     {
-        return $this->userId;
+        return $this->user;
     }
 
-    public function addUserId(User $userId): static
+    public function setUser(User $user): static
     {
-        if (!$this->userId->contains($userId)) {
-            $this->userId->add($userId);
-        }
-
-        return $this;
-    }
-
-    public function removeUserId(User $userId): static
-    {
-        $this->userId->removeElement($userId);
+        $this->user = $user;
 
         return $this;
     }
