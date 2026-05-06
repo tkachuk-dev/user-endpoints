@@ -12,7 +12,7 @@ final readonly class CreateUserMessage
 {
     public function __construct(
         public CreateUserDto $createUserDto,
-        public ?string $ipAddress = null,
+        public string $ipAddress,
     ) {
     }
 }

@@ -114,6 +114,7 @@ class User
     {
         if (!$this->phoneNumbers->contains($phoneNumber)) {
             $this->phoneNumbers->add($phoneNumber);
+            $phoneNumber->setUser($this);
         }
 
         return $this;
