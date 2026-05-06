@@ -34,8 +34,7 @@ class User
     /**
      * @var Collection<int, PhoneNumber>
      */
-    #[ORM\OneToMany(targetEntity: PhoneNumber::class, mappedBy: 'user')]
-    #[ORM\JoinColumn(nullable: false)]
+    #[ORM\OneToMany(targetEntity: PhoneNumber::class, mappedBy: 'user', cascade: ['persist', 'remove'], orphanRemoval: true)]
     private Collection $phoneNumbers;
 
     public function __construct()
@@ -46,13 +45,6 @@ class User
     public function getId(): ?int
     {
         return $this->id;
-    }
-
-    public function setId(string $id): static
-    {
-        $this->id = $id;
-
-        return $this;
     }
 
     public function getFirstName(): ?string
