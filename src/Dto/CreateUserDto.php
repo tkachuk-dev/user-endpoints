@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Dto;
+
+use Symfony\Component\Validator\Constraints as Assert;
+
+readonly class CreateUserDto
+{
+    public function __construct(
+        #[Assert\NotBlank]
+        public string $firstName,
+        #[Assert\NotBlank]
+        public string $lastName,
+        #[Assert\NotBlank]
+        #[Assert\Count(min: 1, max: 10)]
+        #[Assert\Unique]
+        #[Assert\All([
+            new Assert\NotBlank(),
+            new Assert\Regex(
+                pattern: '/^\+[1-9]\d{7,14}$/',
+                message: 'Phone must be in E.164 format, e.g. +380971234567',
+            ),
+        ])]
+        public array $phoneNumbers,
+    ) {
+    }
+}

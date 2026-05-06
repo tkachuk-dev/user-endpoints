@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Entity;
 
 use App\Repository\UserRepository;
@@ -8,6 +10,11 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Gedmo\Timestampable\Traits\TimestampableEntity;
 
+#[ORM\Index(columns: ['first_name'])]
+#[ORM\Index(columns: ['last_name'])]
+#[ORM\Index(columns: ['country'])]
+#[ORM\Index(columns: ['created_at'])]
+#[ORM\Index(columns: ['ip_address'])]
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
 class User
