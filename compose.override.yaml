@@ -1,4 +1,11 @@
 services:
+  php:
+    volumes:
+      - ./docker/php/xdebug.ini:/usr/local/etc/php/conf.d/xdebug.ini:ro
+    environment:
+      XDEBUG_MODE: debug
+      PHP_IDE_CONFIG: "serverName=localhost"
+
   nginx:
     ports:
       - "80:80"

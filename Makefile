@@ -4,13 +4,13 @@ PHP = $(DC) exec php
 .DEFAULT_GOAL := help
 
 ##@ Docker
-up: ## Start all containers
+docker-up: ## Start all containers
 	$(DC) up -d
 
-up-build: ## Build images and start all containers
+docker-up-build: ## Build images and start all containers
 	$(DC) up -d --build
 
-down: ## Stop and remove containers
+docker-down: ## Stop and remove containers
 	$(DC) down
 
 down-v: ## Stop and remove containers with volumes
@@ -66,6 +66,13 @@ db-status: ## Show migration status
 
 db-reset: db-drop db-create db-migrate ## Drop, recreate and migrate database
 
+worker-logs: ## Follow worker (messenger consumer) logs
+	$(DC) logs -f worker
+
+##@ Documentation
+openapi-export: ## Export OpenAPI docs to openapi.yaml
+	$(PHP) php bin/console nelmio:apidoc:dump --format=yaml > openapi.yaml
+
 ##@ Code Quality
 cs-fix: ## Fix code style (php-cs-fixer)
 	$(PHP) vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.dist.php --diff
@@ -82,4 +89,5 @@ help: ## Show this help
         cc warmup console \
         db-create db-drop db-migrate db-rollback db-diff db-status db-reset \
         cs-fix cs-check \
+        openapi-export \
         help

@@ -6,6 +6,7 @@ RUN apk add --no-cache \
     unzip \
     icu-dev \
     libpq-dev \
+    linux-headers \
     oniguruma-dev \
     && docker-php-ext-install \
         intl \
@@ -14,8 +15,8 @@ RUN apk add --no-cache \
         pdo \
         pdo_pgsql \
     && apk add --no-cache --virtual .phpize-deps $PHPIZE_DEPS \
-    && pecl install redis \
-    && docker-php-ext-enable redis \
+    && pecl install redis xdebug \
+    && docker-php-ext-enable redis xdebug \
     && apk del .phpize-deps
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
