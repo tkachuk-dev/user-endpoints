@@ -7,7 +7,6 @@ namespace App\MessageHandler;
 use App\Contract\IpGeolocatorInterface;
 use App\Message\GeolocateUserMessage;
 use App\Repository\UserRepository;
-use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -16,7 +15,6 @@ final readonly class GeolocateUserMessageHandler
 {
     public function __construct(
         private UserRepository $userRepository,
-        private EntityManagerInterface $em,
         private IpGeolocatorInterface $geolocator,
         private LoggerInterface $logger,
     ) {
@@ -39,6 +37,6 @@ final readonly class GeolocateUserMessageHandler
         }
 
         $user->setCountry($country);
-        $this->em->flush();
+        $this->userRepository->save($user);
     }
 }

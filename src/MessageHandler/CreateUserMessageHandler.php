@@ -9,7 +9,7 @@ use App\Entity\PhoneNumber;
 use App\Entity\User;
 use App\Message\CreateUserMessage;
 use App\Message\GeolocateUserMessage;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Repository\UserRepository;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\Exception\ExceptionInterface;
@@ -19,7 +19,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 final readonly class CreateUserMessageHandler
 {
     public function __construct(
-        private EntityManagerInterface $em,
+        private UserRepository $userRepository,
         private MessageBusInterface $messageBus,
         private LoggerInterface $logger,
     ) {
@@ -27,7 +27,9 @@ final readonly class CreateUserMessageHandler
 
     public function __invoke(CreateUserMessage $message): void
     {
-        $user = $this->createUser($message->createUserDto, $message->ipAddress);
+        $user = $this->buildUser($message->createUserDto, $message->ipAddress);
+        $this->userRepository->save($user);
+
         try {
             $this->messageBus->dispatch(new GeolocateUserMessage(
                 $message->ipAddress,
@@ -38,21 +40,16 @@ final readonly class CreateUserMessageHandler
         }
     }
 
-    private function createUser(CreateUserDto $createUserDto, string $ipAddress): User
+    private function buildUser(CreateUserDto $dto, string $ipAddress): User
     {
         $user = new User();
-        $user->setFirstName($createUserDto->firstName);
-        $user->setLastName($createUserDto->lastName);
+        $user->setFirstName($dto->firstName);
+        $user->setLastName($dto->lastName);
         $user->setIpAddress($ipAddress);
 
-        foreach ($createUserDto->phoneNumbers as $phone) {
-            $user->addPhoneNumber(
-                new PhoneNumber()->setPhone($phone),
-            );
+        foreach ($dto->phoneNumbers as $phone) {
+            $user->addPhoneNumber(new PhoneNumber()->setPhone($phone));
         }
-
-        $this->em->persist($user);
-        $this->em->flush();
 
         return $user;
     }

@@ -33,6 +33,12 @@ class UserRepository extends ServiceEntityRepository
         return iterator_to_array(new Paginator($query, fetchJoinCollection: true));
     }
 
+    public function save(User $user): void
+    {
+        $this->getEntityManager()->persist($user);
+        $this->getEntityManager()->flush();
+    }
+
     public function countAll(): int
     {
         return (int) $this->createQueryBuilder('u')
