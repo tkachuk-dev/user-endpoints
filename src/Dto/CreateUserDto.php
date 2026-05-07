@@ -11,8 +11,10 @@ readonly class CreateUserDto
 {
     public function __construct(
         #[Assert\NotBlank]
+        #[Assert\Length(min: 1, max: 255)]
         public string $firstName,
         #[Assert\NotBlank]
+        #[Assert\Length(min: 1, max: 255)]
         public string $lastName,
         #[OA\Property(type: 'array', items: new OA\Items(type: 'string', example: '+380971234567'))]
         #[Assert\NotBlank]
