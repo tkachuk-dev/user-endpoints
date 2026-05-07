@@ -12,10 +12,15 @@ framework:
                     max_retries: 3
                     delay: 1000
                     multiplier: 2
-            failed: 'doctrine://default?queue_name=failed'
+            failed:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    stream: messages_failed
+                    group: symfony
 
         routing:
             App\Message\CreateUserMessage: async
+            App\Message\GeolocateUserMessage: async
 
 when@test:
     framework:
