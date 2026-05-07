@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Dto;
 
+use OpenApi\Attributes as OA;
 use Symfony\Component\Validator\Constraints as Assert;
 
 readonly class CreateUserDto
@@ -13,6 +14,7 @@ readonly class CreateUserDto
         public string $firstName,
         #[Assert\NotBlank]
         public string $lastName,
+        #[OA\Property(type: 'array', items: new OA\Items(type: 'string', example: '+380971234567'))]
         #[Assert\NotBlank]
         #[Assert\Count(min: 1, max: 10)]
         #[Assert\Unique]

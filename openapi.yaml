@@ -1,0 +1,135 @@
+openapi: 3.0.0
+info:
+  title: 'Genesis REST API'
+  description: 'User management API'
+  version: 1.0.0
+paths:
+  /user:
+    get:
+      tags:
+        - Users
+      summary: 'Get list of users'
+      operationId: get_app_user_list
+      parameters:
+        -
+          name: sortBy
+          in: query
+          required: false
+          schema:
+            type: string
+            default: id
+            enum:
+              - id
+              - firstName
+              - lastName
+              - country
+              - createdAt
+        -
+          name: direction
+          in: query
+          required: false
+          schema:
+            type: string
+            default: asc
+            enum:
+              - asc
+              - desc
+        -
+          name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        -
+          name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+            minimum: 1
+      responses:
+        '200':
+          description: 'Paginated list of users'
+          content:
+            application/json:
+              schema:
+                properties:
+                  data: { type: array, items: { type: object } }
+                  meta: { properties: { total: { type: integer }, page: { type: integer }, limit: { type: integer }, pages: { type: integer } }, type: object }
+                type: object
+        '422':
+          description: 'Validation error'
+    post:
+      tags:
+        - Users
+      summary: 'Create a new user'
+      operationId: post_app_user_create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserDto'
+      responses:
+        '202':
+          description: 'Accepted — user will be created asynchronously'
+        '422':
+          description: 'Validation error'
+        '503':
+          description: 'Service unavailable'
+components:
+  schemas:
+    UserListQueryDto:
+      properties:
+        sortBy:
+          type: string
+          default: id
+          enum:
+            - id
+            - firstName
+            - lastName
+            - country
+            - createdAt
+        direction:
+          type: string
+          default: asc
+          enum:
+            - asc
+            - desc
+        page:
+          type: integer
+          default: 1
+          minimum: 0
+          exclusiveMinimum: true
+        limit:
+          type: integer
+          default: 20
+          maximum: 100
+          minimum: 1
+      type: object
+    CreateUserDto:
+      required:
+        - firstName
+        - lastName
+        - phoneNumbers
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phoneNumbers:
+          type: array
+          items:
+            type: string
+            example: '+380971234567'
+          maxItems: 10
+          minItems: 1
+      type: object
+tags:
+  -
+    name: Users
+
