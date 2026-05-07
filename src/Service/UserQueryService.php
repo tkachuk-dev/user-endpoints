@@ -12,16 +12,19 @@ use App\Enum\UserSortField;
 use App\Repository\UserRepository;
 use DateTimeInterface;
 use Psr\Cache\InvalidArgumentException;
-use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Cache\ItemInterface;
+use Symfony\Contracts\Cache\TagAwareCacheInterface;
 
 final readonly class UserQueryService
 {
     private const int CACHE_TTL = 60;
+    private const string CACHE_TAG = 'users_list';
 
     public function __construct(
         private UserRepository $userRepository,
-        private CacheInterface $cache,
+        #[Autowire(service: 'app.cache.users')]
+        private TagAwareCacheInterface $cache,
     ) {
     }
 
@@ -34,9 +37,18 @@ final readonly class UserQueryService
 
         return $this->cache->get($key, function (ItemInterface $item) use ($sortBy, $direction, $page, $limit): UserListResponse {
             $item->expiresAfter(self::CACHE_TTL);
+            $item->tag(self::CACHE_TAG);
 
             return $this->fetchUsers($sortBy, $direction, $page, $limit);
         });
+    }
+
+    /**
+     * @throws InvalidArgumentException
+     */
+    public function invalidate(): void
+    {
+        $this->cache->invalidateTags([self::CACHE_TAG]);
     }
 
     private function fetchUsers(UserSortField $sortBy, string $direction, int $page, int $limit): UserListResponse
