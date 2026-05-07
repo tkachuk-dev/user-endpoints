@@ -20,10 +20,10 @@ final class UserSortFieldTest extends TestCase
     public static function validValues(): array
     {
         return [
-            'id'        => ['id', UserSortField::Id],
+            'id' => ['id', UserSortField::Id],
             'firstName' => ['firstName', UserSortField::FirstName],
-            'lastName'  => ['lastName', UserSortField::LastName],
-            'country'   => ['country', UserSortField::Country],
+            'lastName' => ['lastName', UserSortField::LastName],
+            'country' => ['country', UserSortField::Country],
             'createdAt' => ['createdAt', UserSortField::CreatedAt],
         ];
     }
@@ -39,9 +39,9 @@ final class UserSortFieldTest extends TestCase
     {
         return [
             'unknown field' => ['__evil__'],
-            'empty string'  => [''],
-            'uppercase'     => ['ID'],
-            'mixed case'    => ['FirstName'],
+            'empty string' => [''],
+            'uppercase' => ['ID'],
+            'mixed case' => ['FirstName'],
             'sql injection' => ["'; DROP TABLE user; --"],
         ];
     }

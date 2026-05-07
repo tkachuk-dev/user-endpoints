@@ -12,6 +12,7 @@ use App\Enum\UserSortField;
 use App\Repository\UserRepository;
 use App\Service\UserQueryService;
 use PHPUnit\Framework\TestCase;
+use Psr\Cache\InvalidArgumentException;
 use Symfony\Contracts\Cache\ItemInterface;
 use Symfony\Contracts\Cache\TagAwareCacheInterface;
 
@@ -44,6 +45,9 @@ final class UserQueryServiceTest extends TestCase
         );
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function testReturnsUserListResponse(): void
     {
         $user = $this->makeUser('Ivan', 'Franko', '1.2.3.4');
@@ -53,7 +57,7 @@ final class UserQueryServiceTest extends TestCase
         $repo->method('findAllSorted')->willReturn([$user]);
         $repo->method('countAll')->willReturn(1);
 
-        $result = (new UserQueryService($repo, $this->buildPassthroughCache()))
+        $result = new UserQueryService($repo, $this->buildPassthroughCache())
             ->getUsers(UserSortField::FirstName, 'asc', 1, 20);
 
         self::assertInstanceOf(UserListResponse::class, $result);
@@ -62,6 +66,9 @@ final class UserQueryServiceTest extends TestCase
         self::assertSame('Ukraine', $result->data[0]->country);
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function testNullCountryIsMappedToNull(): void
     {
         $user = $this->makeUser('Test', 'User', '0.0.0.0');
@@ -70,12 +77,15 @@ final class UserQueryServiceTest extends TestCase
         $repo->method('findAllSorted')->willReturn([$user]);
         $repo->method('countAll')->willReturn(1);
 
-        $result = (new UserQueryService($repo, $this->buildPassthroughCache()))
+        $result = new UserQueryService($repo, $this->buildPassthroughCache())
             ->getUsers(UserSortField::Id, 'asc', 1, 20);
 
         self::assertNull($result->data[0]->country);
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function testNullCreatedAtIsMappedToNull(): void
     {
         $user = $this->makeUser('Test', 'User', '0.0.0.0');
@@ -84,19 +94,22 @@ final class UserQueryServiceTest extends TestCase
         $repo->method('findAllSorted')->willReturn([$user]);
         $repo->method('countAll')->willReturn(1);
 
-        $result = (new UserQueryService($repo, $this->buildPassthroughCache()))
+        $result = new UserQueryService($repo, $this->buildPassthroughCache())
             ->getUsers(UserSortField::Id, 'asc', 1, 20);
 
         self::assertNull($result->data[0]->createdAt);
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function testMetaIsPopulatedCorrectly(): void
     {
         $repo = $this->createStub(UserRepository::class);
         $repo->method('findAllSorted')->willReturn([]);
         $repo->method('countAll')->willReturn(55);
 
-        $result = (new UserQueryService($repo, $this->buildPassthroughCache()))
+        $result = new UserQueryService($repo, $this->buildPassthroughCache())
             ->getUsers(UserSortField::Id, 'asc', 3, 20);
 
         self::assertSame(55, $result->meta->total);
@@ -105,40 +118,52 @@ final class UserQueryServiceTest extends TestCase
         self::assertSame(3, $result->meta->pages);
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function testPagesIsAtLeastOneWhenTotalIsZero(): void
     {
         $repo = $this->createStub(UserRepository::class);
         $repo->method('findAllSorted')->willReturn([]);
         $repo->method('countAll')->willReturn(0);
 
-        $result = (new UserQueryService($repo, $this->buildPassthroughCache()))
+        $result = new UserQueryService($repo, $this->buildPassthroughCache())
             ->getUsers(UserSortField::Id, 'asc', 1, 20);
 
         self::assertSame(1, $result->meta->pages);
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function testCacheKeyContainsSortAndPaginationParams(): void
     {
         $cache = $this->createMock(TagAwareCacheInterface::class);
-        $cache->expects(self::once())
+        $cache->expects($this->once())
             ->method('get')
             ->with('users_id_asc_1_20')
             ->willReturn(new UserListResponse([], new PaginationMeta(0, 1, 20, 1)));
 
-        (new UserQueryService($this->createStub(UserRepository::class), $cache))
+        new UserQueryService($this->createStub(UserRepository::class), $cache)
             ->getUsers(UserSortField::Id, 'asc', 1, 20);
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function testInvalidateDelegatesTagInvalidation(): void
     {
         $cache = $this->createMock(TagAwareCacheInterface::class);
-        $cache->expects(self::once())
+        $cache->expects($this->once())
             ->method('invalidateTags')
             ->with(['users_list']);
 
         $this->buildService($cache)->invalidate();
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function testPhoneNumbersAreMappedToDto(): void
     {
         $user = $this->makeUser('Test', 'User', '0.0.0.0');
@@ -150,7 +175,7 @@ final class UserQueryServiceTest extends TestCase
         $repo->method('findAllSorted')->willReturn([$user]);
         $repo->method('countAll')->willReturn(1);
 
-        $result = (new UserQueryService($repo, $this->buildPassthroughCache()))
+        $result = new UserQueryService($repo, $this->buildPassthroughCache())
             ->getUsers(UserSortField::Id, 'asc', 1, 20);
 
         self::assertSame(['+380971234567'], $result->data[0]->phoneNumbers);

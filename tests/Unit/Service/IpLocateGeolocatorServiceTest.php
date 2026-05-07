@@ -23,9 +23,7 @@ final class IpLocateGeolocatorServiceTest extends TestCase
             ->with('GET', 'https://www.iplocate.io/api/lookup/8.8.8.8')
             ->willReturn($response);
 
-        $service = new IpLocateGeolocatorService($httpClient);
-
-        $this->assertSame('Ukraine', $service->getCountry('8.8.8.8'));
+        self::assertSame('Ukraine', new IpLocateGeolocatorService($httpClient)->getCountry('8.8.8.8'));
     }
 
     public function testReturnsNullWhenCountryMissingInResponse(): void
@@ -36,9 +34,7 @@ final class IpLocateGeolocatorServiceTest extends TestCase
         $httpClient = $this->createStub(HttpClientInterface::class);
         $httpClient->method('request')->willReturn($response);
 
-        $service = new IpLocateGeolocatorService($httpClient);
-
-        $this->assertNull($service->getCountry('8.8.8.8'));
+        self::assertNull(new IpLocateGeolocatorService($httpClient)->getCountry('8.8.8.8'));
     }
 
     public function testReturnsNullOnHttpException(): void
@@ -46,8 +42,6 @@ final class IpLocateGeolocatorServiceTest extends TestCase
         $httpClient = $this->createStub(HttpClientInterface::class);
         $httpClient->method('request')->willThrowException(new RuntimeException('Connection refused'));
 
-        $service = new IpLocateGeolocatorService($httpClient);
-
-        $this->assertNull($service->getCountry('8.8.8.8'));
+        self::assertNull(new IpLocateGeolocatorService($httpClient)->getCountry('8.8.8.8'));
     }
 }

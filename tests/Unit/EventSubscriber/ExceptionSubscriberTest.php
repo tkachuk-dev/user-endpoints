@@ -38,7 +38,7 @@ final class ExceptionSubscriberTest extends TestCase
     {
         $events = ExceptionSubscriber::getSubscribedEvents();
 
-        $this->assertArrayHasKey(KernelEvents::EXCEPTION, $events);
+        self::assertArrayHasKey(KernelEvents::EXCEPTION, $events);
     }
 
     public function testReturns503OnCacheException(): void
@@ -48,8 +48,8 @@ final class ExceptionSubscriberTest extends TestCase
 
         $subscriber->onKernelException($event);
 
-        $this->assertInstanceOf(JsonResponse::class, $event->getResponse());
-        $this->assertSame(503, $event->getResponse()->getStatusCode());
+        self::assertInstanceOf(JsonResponse::class, $event->getResponse());
+        self::assertSame(503, $event->getResponse()->getStatusCode());
     }
 
     public function testResponseBodyContainsMessage(): void
@@ -59,8 +59,8 @@ final class ExceptionSubscriberTest extends TestCase
 
         $subscriber->onKernelException($event);
 
-        $body = json_decode($event->getResponse()->getContent(), true);
-        $this->assertArrayHasKey('message', $body);
+        $body = json_decode($event->getResponse()->getContent(), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertArrayHasKey('message', $body);
     }
 
     public function testLogsErrorOnCacheException(): void
@@ -79,6 +79,6 @@ final class ExceptionSubscriberTest extends TestCase
 
         $subscriber->onKernelException($event);
 
-        $this->assertNull($event->getResponse());
+        self::assertNull($event->getResponse());
     }
 }

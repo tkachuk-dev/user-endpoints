@@ -45,7 +45,7 @@ final class GeolocateUserMessageHandlerTest extends TestCase
             new GeolocateUserMessage('8.8.8.8', 42),
         );
 
-        $this->assertSame('United States', $user->getCountry());
+        self::assertSame('United States', $user->getCountry());
     }
 
     public function testLogsWarningWhenUserNotFound(): void
@@ -84,6 +84,6 @@ final class GeolocateUserMessageHandlerTest extends TestCase
             new GeolocateUserMessage('0.0.0.0', 1),
         );
 
-        $this->assertNull($user->getCountry());
+        self::assertNull($user->getCountry());
     }
 }

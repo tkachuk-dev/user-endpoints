@@ -12,6 +12,7 @@ use App\MessageHandler\CreateUserMessageHandler;
 use App\Repository\UserRepository;
 use App\Service\UserQueryService;
 use PHPUnit\Framework\TestCase;
+use Psr\Cache\InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use ReflectionProperty;
 use stdClass;
@@ -43,18 +44,21 @@ final class CreateUserMessageHandlerTest extends TestCase
     {
         $repo = $this->createStub(UserRepository::class);
         $repo->method('save')->willReturnCallback(static function (User $user) use ($id): void {
-            (new ReflectionProperty($user, 'id'))->setValue($user, $id);
+            new ReflectionProperty($user, 'id')->setValue($user, $id);
         });
 
         return $repo;
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function testCreatesUserAndDispatchesGeolocateMessage(): void
     {
         $bus = $this->createMock(MessageBusInterface::class);
         $bus->expects($this->once())
             ->method('dispatch')
-            ->with($this->callback(
+            ->with(self::callback(
                 static fn (GeolocateUserMessage $msg) => '8.8.8.8' === $msg->ipAddress && 1 === $msg->userId,
             ))
             ->willReturn(new Envelope(new stdClass()));
@@ -67,6 +71,9 @@ final class CreateUserMessageHandlerTest extends TestCase
         ))(new CreateUserMessage(new CreateUserDto('John', 'Doe', ['+380971234567']), '8.8.8.8'));
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function testInvalidatesCacheAfterSave(): void
     {
         $cache = $this->createMock(TagAwareCacheInterface::class);
@@ -85,6 +92,9 @@ final class CreateUserMessageHandlerTest extends TestCase
         ))(new CreateUserMessage(new CreateUserDto('John', 'Doe', ['+380971234567']), '1.2.3.4'));
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function testLogsErrorWhenDispatchFails(): void
     {
         $bus = $this->createStub(MessageBusInterface::class);
@@ -93,7 +103,7 @@ final class CreateUserMessageHandlerTest extends TestCase
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->once())
             ->method('error')
-            ->with($this->stringContains('Redis unavailable'));
+            ->with(self::stringContains('Redis unavailable'));
 
         ($this->buildHandler(
             $this->stubRepoWithId(2),
@@ -103,13 +113,16 @@ final class CreateUserMessageHandlerTest extends TestCase
         ))(new CreateUserMessage(new CreateUserDto('Jane', 'Doe', ['+380971234568']), '1.2.3.4'));
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function testBuildsUserWithCorrectData(): void
     {
         $capturedUser = null;
         $repo = $this->createStub(UserRepository::class);
         $repo->method('save')->willReturnCallback(static function (User $user) use (&$capturedUser): void {
             $capturedUser = $user;
-            (new ReflectionProperty($user, 'id'))->setValue($user, 5);
+            new ReflectionProperty($user, 'id')->setValue($user, 5);
         });
 
         $bus = $this->createStub(MessageBusInterface::class);
@@ -122,9 +135,9 @@ final class CreateUserMessageHandlerTest extends TestCase
             $this->createStub(LoggerInterface::class),
         ))(new CreateUserMessage(new CreateUserDto('Ivan', 'Petrenko', ['+380501234567']), '192.168.1.1'));
 
-        $this->assertSame('Ivan', $capturedUser->getFirstName());
-        $this->assertSame('Petrenko', $capturedUser->getLastName());
-        $this->assertSame('192.168.1.1', $capturedUser->getIpAddress());
-        $this->assertCount(1, $capturedUser->getPhoneNumbers());
+        self::assertSame('Ivan', $capturedUser->getFirstName());
+        self::assertSame('Petrenko', $capturedUser->getLastName());
+        self::assertSame('192.168.1.1', $capturedUser->getIpAddress());
+        self::assertCount(1, $capturedUser->getPhoneNumbers());
     }
 }
