@@ -4,124 +4,134 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Controller;
 
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\Exception\TransportException;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 final class UserControllerTest extends WebTestCase
 {
-    public function testCreateUserReturnsAccepted(): void
+    private function validPayload(array $overrides = []): string
+    {
+        return json_encode(array_merge([
+            'firstName' => 'John',
+            'lastName' => 'Doe',
+            'phoneNumbers' => ['+380971234567'],
+        ], $overrides), \JSON_THROW_ON_ERROR);
+    }
+
+    private function postUser(string $payload): KernelBrowser
     {
         $client = self::createClient();
-        $client->request(
-            'POST',
-            '/user',
-            [],
-            [],
-            ['CONTENT_TYPE' => 'application/json'],
-            json_encode([
-                'firstName' => 'John',
-                'lastName' => 'Doe',
-                'phoneNumbers' => ['+380971234567'],
-            ], \JSON_THROW_ON_ERROR),
-        );
+        $client->request('POST', '/user', [], [], ['CONTENT_TYPE' => 'application/json'], $payload);
+
+        return $client;
+    }
+
+    // POST /user
+
+    public function testCreateUserReturnsAccepted(): void
+    {
+        $client = $this->postUser($this->validPayload());
 
         self::assertResponseStatusCodeSame(Response::HTTP_ACCEPTED);
-        $this->assertJson($client->getResponse()->getContent());
-
         $body = json_decode($client->getResponse()->getContent(), true);
-        $this->assertSame('Accepted', $body['message']);
+        self::assertSame('Accepted', $body['message']);
     }
 
     public function testCreateUserReturnsUnprocessableOnInvalidPayload(): void
     {
-        $client = static::createClient();
-        $client->request(
-            'POST',
-            '/user',
-            [],
-            [],
-            ['CONTENT_TYPE' => 'application/json'],
-            json_encode(['firstName' => '', 'lastName' => 'Doe', 'phoneNumbers' => []], \JSON_THROW_ON_ERROR),
-        );
+        $this->postUser(json_encode(['firstName' => '', 'lastName' => 'Doe', 'phoneNumbers' => []], \JSON_THROW_ON_ERROR));
 
-        $this->assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 
     public function testCreateUserRejectsInvalidPhoneFormat(): void
     {
-        $client = static::createClient();
-        $client->request(
-            'POST',
-            '/user',
-            [],
-            [],
-            ['CONTENT_TYPE' => 'application/json'],
-            json_encode([
-                'firstName' => 'John',
-                'lastName' => 'Doe',
-                'phoneNumbers' => ['not-a-phone'],
-            ], \JSON_THROW_ON_ERROR),
-        );
+        $this->postUser($this->validPayload(['phoneNumbers' => ['not-a-phone']]));
 
-        $this->assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
     }
+
+    public function testCreateUserRejectsDuplicatePhoneNumbers(): void
+    {
+        $this->postUser($this->validPayload(['phoneNumbers' => ['+380971234567', '+380971234567']]));
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+    }
+
+    public function testCreateUserReturnsServiceUnavailableWhenBusFails(): void
+    {
+        $client = self::createClient();
+
+        $bus = $this->createStub(MessageBusInterface::class);
+        $bus->method('dispatch')->willThrowException(new TransportException('Redis down'));
+        self::getContainer()->set('messenger.bus.default', $bus);
+
+        $client->request('POST', '/user', [], [], ['CONTENT_TYPE' => 'application/json'], $this->validPayload());
+
+        self::assertResponseStatusCodeSame(Response::HTTP_SERVICE_UNAVAILABLE);
+    }
+
+    // GET /user
 
     public function testGetUserListReturnsPaginatedResponse(): void
     {
-        $client = static::createClient();
+        $client = self::createClient();
         $client->request('GET', '/user');
 
-        $this->assertResponseIsSuccessful();
-        $body = json_decode($client->getResponse()->getContent(), true);
-        $this->assertArrayHasKey('data', $body);
-        $this->assertIsArray($body['data']);
-        $this->assertArrayHasKey('meta', $body);
-        $this->assertArrayHasKey('total', $body['meta']);
-        $this->assertArrayHasKey('page', $body['meta']);
-        $this->assertArrayHasKey('limit', $body['meta']);
-        $this->assertArrayHasKey('pages', $body['meta']);
+        self::assertResponseIsSuccessful();
+        $body = json_decode($client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertArrayHasKey('data', $body);
+        self::assertIsArray($body['data']);
+        self::assertArrayHasKey('meta', $body);
+        self::assertArrayHasKey('total', $body['meta']);
+        self::assertArrayHasKey('page', $body['meta']);
+        self::assertArrayHasKey('limit', $body['meta']);
+        self::assertArrayHasKey('pages', $body['meta']);
     }
 
     public function testGetUserListAcceptsSortAndPaginationParams(): void
     {
-        $client = static::createClient();
+        $client = self::createClient();
         $client->request('GET', '/user?sortBy=firstName&direction=asc&page=1&limit=10');
 
-        $this->assertResponseIsSuccessful();
+        self::assertResponseIsSuccessful();
         $body = json_decode($client->getResponse()->getContent(), true);
-        $this->assertSame(1, $body['meta']['page']);
-        $this->assertSame(10, $body['meta']['limit']);
+        self::assertSame(1, $body['meta']['page']);
+        self::assertSame(10, $body['meta']['limit']);
     }
 
     public function testGetUserListRejectsInvalidSortBy(): void
     {
-        $client = static::createClient();
+        $client = self::createClient();
         $client->request('GET', '/user?sortBy=__evil__');
 
-        $this->assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 
     public function testGetUserListRejectsInvalidDirection(): void
     {
-        $client = static::createClient();
+        $client = self::createClient();
         $client->request('GET', '/user?direction=invalid');
 
-        $this->assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 
     public function testGetUserListRejectsPageLessThanOne(): void
     {
-        $client = static::createClient();
+        $client = self::createClient();
         $client->request('GET', '/user?page=0');
 
-        $this->assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 
     public function testGetUserListRejectsLimitOutOfRange(): void
     {
-        $client = static::createClient();
+        $client = self::createClient();
         $client->request('GET', '/user?limit=9999');
 
-        $this->assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 }

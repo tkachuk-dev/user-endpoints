@@ -36,6 +36,14 @@ final class UserQueryServiceTest extends TestCase
         return $cache;
     }
 
+    private function buildService(?TagAwareCacheInterface $cache = null): UserQueryService
+    {
+        return new UserQueryService(
+            $this->createStub(UserRepository::class),
+            $cache ?? $this->buildPassthroughCache(),
+        );
+    }
+
     public function testReturnsUserListResponse(): void
     {
         $user = $this->makeUser('Ivan', 'Franko', '1.2.3.4');
@@ -48,10 +56,38 @@ final class UserQueryServiceTest extends TestCase
         $result = (new UserQueryService($repo, $this->buildPassthroughCache()))
             ->getUsers(UserSortField::FirstName, 'asc', 1, 20);
 
-        $this->assertInstanceOf(UserListResponse::class, $result);
-        $this->assertCount(1, $result->data);
-        $this->assertSame('Ivan', $result->data[0]->firstName);
-        $this->assertSame('Ukraine', $result->data[0]->country);
+        self::assertInstanceOf(UserListResponse::class, $result);
+        self::assertCount(1, $result->data);
+        self::assertSame('Ivan', $result->data[0]->firstName);
+        self::assertSame('Ukraine', $result->data[0]->country);
+    }
+
+    public function testNullCountryIsMappedToNull(): void
+    {
+        $user = $this->makeUser('Test', 'User', '0.0.0.0');
+
+        $repo = $this->createStub(UserRepository::class);
+        $repo->method('findAllSorted')->willReturn([$user]);
+        $repo->method('countAll')->willReturn(1);
+
+        $result = (new UserQueryService($repo, $this->buildPassthroughCache()))
+            ->getUsers(UserSortField::Id, 'asc', 1, 20);
+
+        self::assertNull($result->data[0]->country);
+    }
+
+    public function testNullCreatedAtIsMappedToNull(): void
+    {
+        $user = $this->makeUser('Test', 'User', '0.0.0.0');
+
+        $repo = $this->createStub(UserRepository::class);
+        $repo->method('findAllSorted')->willReturn([$user]);
+        $repo->method('countAll')->willReturn(1);
+
+        $result = (new UserQueryService($repo, $this->buildPassthroughCache()))
+            ->getUsers(UserSortField::Id, 'asc', 1, 20);
+
+        self::assertNull($result->data[0]->createdAt);
     }
 
     public function testMetaIsPopulatedCorrectly(): void
@@ -63,35 +99,44 @@ final class UserQueryServiceTest extends TestCase
         $result = (new UserQueryService($repo, $this->buildPassthroughCache()))
             ->getUsers(UserSortField::Id, 'asc', 3, 20);
 
-        $this->assertSame(55, $result->meta->total);
-        $this->assertSame(3, $result->meta->page);
-        $this->assertSame(20, $result->meta->limit);
-        $this->assertSame(3, $result->meta->pages);
+        self::assertSame(55, $result->meta->total);
+        self::assertSame(3, $result->meta->page);
+        self::assertSame(20, $result->meta->limit);
+        self::assertSame(3, $result->meta->pages);
+    }
+
+    public function testPagesIsAtLeastOneWhenTotalIsZero(): void
+    {
+        $repo = $this->createStub(UserRepository::class);
+        $repo->method('findAllSorted')->willReturn([]);
+        $repo->method('countAll')->willReturn(0);
+
+        $result = (new UserQueryService($repo, $this->buildPassthroughCache()))
+            ->getUsers(UserSortField::Id, 'asc', 1, 20);
+
+        self::assertSame(1, $result->meta->pages);
     }
 
     public function testCacheKeyContainsSortAndPaginationParams(): void
     {
-        $repo = $this->createStub(UserRepository::class);
-
         $cache = $this->createMock(TagAwareCacheInterface::class);
-        $cache->expects($this->once())
+        $cache->expects(self::once())
             ->method('get')
             ->with('users_id_asc_1_20')
             ->willReturn(new UserListResponse([], new PaginationMeta(0, 1, 20, 1)));
 
-        (new UserQueryService($repo, $cache))
+        (new UserQueryService($this->createStub(UserRepository::class), $cache))
             ->getUsers(UserSortField::Id, 'asc', 1, 20);
     }
 
     public function testInvalidateDelegatesTagInvalidation(): void
     {
         $cache = $this->createMock(TagAwareCacheInterface::class);
-        $cache->expects($this->once())
+        $cache->expects(self::once())
             ->method('invalidateTags')
             ->with(['users_list']);
 
-        (new UserQueryService($this->createStub(UserRepository::class), $cache))
-            ->invalidate();
+        $this->buildService($cache)->invalidate();
     }
 
     public function testPhoneNumbersAreMappedToDto(): void
@@ -108,6 +153,6 @@ final class UserQueryServiceTest extends TestCase
         $result = (new UserQueryService($repo, $this->buildPassthroughCache()))
             ->getUsers(UserSortField::Id, 'asc', 1, 20);
 
-        $this->assertSame(['+380971234567'], $result->data[0]->phoneNumbers);
+        self::assertSame(['+380971234567'], $result->data[0]->phoneNumbers);
     }
 }
