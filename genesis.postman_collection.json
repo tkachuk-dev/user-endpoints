@@ -1,0 +1,184 @@
+{
+  "info": {
+    "name": "Genesis REST API",
+    "description": "User management API — Symfony 8",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Create user",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/user",
+              "host": ["{{base_url}}"],
+              "path": ["user"]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Іван\",\n  \"lastName\": \"Франко\",\n  \"phoneNumbers\": [\n    \"+380971234567\",\n    \"+380631234567\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Створює нового користувача асинхронно через чергу. Повертає 202 одразу, запис з'являється в БД після обробки worker-ом."
+          },
+          "response": [
+            {
+              "name": "202 Accepted",
+              "status": "Accepted",
+              "code": 202,
+              "header": [{"key": "Content-Type", "value": "application/json"}],
+              "body": "{\n  \"message\": \"Accepted\"\n}"
+            },
+            {
+              "name": "422 Validation error",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "header": [{"key": "Content-Type", "value": "application/json"}],
+              "body": "{\n  \"title\": \"Validation Failed\",\n  \"violations\": [\n    {\n      \"propertyPath\": \"phoneNumbers[0]\",\n      \"title\": \"Phone must be in E.164 format, e.g. +380971234567\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "503 Service unavailable",
+              "status": "Service Unavailable",
+              "code": 503,
+              "header": [{"key": "Content-Type", "value": "application/json"}],
+              "body": "{\n  \"message\": \"Service temporarily unavailable. Please try again later.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create user — invalid phone",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/user",
+              "host": ["{{base_url}}"],
+              "path": ["user"]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"phoneNumbers\": [\n    \"not-a-phone\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Приклад запиту з невалідним номером — очікується 422."
+          },
+          "response": []
+        },
+        {
+          "name": "Get users",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/user?sortBy=lastName&direction=asc&page=1&limit=20",
+              "host": ["{{base_url}}"],
+              "path": ["user"],
+              "query": [
+                {
+                  "key": "sortBy",
+                  "value": "lastName",
+                  "description": "id | firstName | lastName | country | createdAt"
+                },
+                {
+                  "key": "direction",
+                  "value": "asc",
+                  "description": "asc | desc"
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Номер сторінки (≥ 1)"
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Кількість записів на сторінку (1–100)"
+                }
+              ]
+            },
+            "description": "Повертає сторінкований список користувачів. Результати кешуються на 60 секунд."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{"key": "Content-Type", "value": "application/json"}],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 1,\n      \"firstName\": \"Іван\",\n      \"lastName\": \"Франко\",\n      \"ipAddress\": \"93.184.216.34\",\n      \"country\": \"Ukraine\",\n      \"phoneNumbers\": [\"+380971234567\"],\n      \"createdAt\": \"2026-05-08T12:00:00+00:00\"\n    }\n  ],\n  \"meta\": {\n    \"total\": 1,\n    \"page\": 1,\n    \"limit\": 20,\n    \"pages\": 1\n  }\n}"
+            },
+            {
+              "name": "422 Invalid query params",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "header": [{"key": "Content-Type", "value": "application/json"}],
+              "body": "{\n  \"title\": \"Validation Failed\",\n  \"violations\": [\n    {\n      \"propertyPath\": \"sortBy\",\n      \"title\": \"The value you selected is not a valid choice.\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get users — sorted by firstName",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/user?sortBy=firstName&direction=asc&page=1&limit=10",
+              "host": ["{{base_url}}"],
+              "path": ["user"],
+              "query": [
+                {"key": "sortBy", "value": "firstName"},
+                {"key": "direction", "value": "asc"},
+                {"key": "page", "value": "1"},
+                {"key": "limit", "value": "10"}
+              ]
+            },
+            "description": "Сортування за іменем, 10 записів на сторінку."
+          },
+          "response": []
+        },
+        {
+          "name": "Get users — invalid sortBy",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/user?sortBy=__evil__",
+              "host": ["{{base_url}}"],
+              "path": ["user"],
+              "query": [
+                {"key": "sortBy", "value": "__evil__"}
+              ]
+            },
+            "description": "Невалідне поле сортування — очікується 422."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
