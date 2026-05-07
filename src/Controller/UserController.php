@@ -91,7 +91,7 @@ final class UserController extends AbstractController
         ],
     )]
     public function getUserList(
-        #[MapQueryString] UserListQueryDto $query = new UserListQueryDto(),
+        #[MapQueryString(validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)] UserListQueryDto $query = new UserListQueryDto(),
     ): JsonResponse {
         return $this->json(
             $this->userQueryService->getUsers(

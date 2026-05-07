@@ -73,6 +73,23 @@ worker-logs: ## Follow worker (messenger consumer) logs
 openapi-export: ## Export OpenAPI docs to openapi.yaml
 	$(PHP) php bin/console nelmio:apidoc:dump --format=yaml > openapi.yaml
 
+##@ Testing
+test-db-setup: ## Create and migrate test database
+	$(PHP) php bin/console doctrine:database:create --env=test --if-not-exists
+	$(PHP) php bin/console doctrine:migrations:migrate --env=test --no-interaction
+
+test: test-db-setup ## Run all tests
+	$(PHP) php bin/phpunit
+
+test-unit: ## Run unit tests only
+	$(PHP) php bin/phpunit --testsuite='Project Test Suite' --filter='Unit'
+
+test-functional: test-db-setup ## Run functional tests only
+	$(PHP) php bin/phpunit --testsuite='Project Test Suite' --filter='Functional'
+
+test-coverage: test-db-setup ## Run tests with HTML coverage report (requires Xdebug)
+	$(PHP) php bin/phpunit --coverage-html var/coverage
+
 ##@ Code Quality
 cs-fix: ## Fix code style (php-cs-fixer)
 	$(PHP) vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.dist.php --diff
