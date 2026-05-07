@@ -119,8 +119,12 @@ components:
       properties:
         firstName:
           type: string
+          maxLength: 255
+          minLength: 1
         lastName:
           type: string
+          maxLength: 255
+          minLength: 1
         phoneNumbers:
           type: array
           items:
